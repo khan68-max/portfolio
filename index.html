@@ -1562,16 +1562,34 @@
   <div class="container">
     <div class="section-label">04 / Work</div>
     <h2 class="section-title">19 projects, all on GitHub.</h2>
-    <p class="section-subtitle">Click any card to jump straight to the source code. Filter by category to narrow the list.</p>
+    <p class="section-subtitle">Use the filters to explore my work. The arrow on each card opens its GitHub repository.</p>
 
     <div class="filter-bar" id="filterBar">
-      <button class="filter-btn active" data-filter="all">All <span class="count">19</span></button>
-      <button class="filter-btn" data-filter="independent">Independent <span class="count">6</span></button>
-      <button class="filter-btn" data-filter="codealpha">CodeAlpha <span class="count">2</span></button>
-      <button class="filter-btn" data-filter="internee">Internee.pk <span class="count">6</span></button>
+      <button class="filter-btn active" data-filter="all">All <span class="count"></span></button>
+      <button class="filter-btn" data-filter="ai">AI / ML <span class="count"></span></button>
+      <button class="filter-btn" data-filter="independent">Independent <span class="count"></span></button>
+      <button class="filter-btn" data-filter="codealpha">CodeAlpha <span class="count"></span></button>
+      <button class="filter-btn" data-filter="internee">Internee.pk <span class="count"></span></button>
     </div>
 
-    <div class="projects-grid" id="projectsGrid"></div>
+    <div class="projects-grid" id="projectsGrid">
+      <article class="project-card" data-cat="independent ai" id="featuredProject">
+        <div class="pj-header">
+          <div class="pj-icon">AI</div>
+          <a class="pj-link" href="https://github.com/khan68-max/Enhanced-Real-Time-Facial-Expression-Recognition-Using-Deep-Learning" target="_blank" rel="noopener" aria-label="View Facial Expression Recognition on GitHub">↗</a>
+        </div>
+        <div class="pj-category">Featured project</div>
+        <h3 class="pj-title">Enhanced Real-Time Facial Expression Recognition Using Deep Learning</h3>
+        <p class="pj-desc">A computer vision project that uses deep learning to recognize facial expressions in real time.</p>
+        <div class="pj-tags">
+          <span class="sk-tag">Deep Learning</span>
+          <span class="sk-tag">Computer Vision</span>
+          <span class="sk-tag">OpenCV</span>
+          <span class="sk-tag">Python</span>
+        </div>
+      </article>
+    </div>
+    <p id="projectStatus" role="status">Loading more projects from GitHub…</p>
   </div>
 </section>
 
@@ -1813,22 +1831,6 @@
     nav.classList.toggle('scrolled', window.scrollY > 20);
   });
 
-  // Project filter
-  const filterBtns = document.querySelectorAll('.filter-btn');
-  const projectCards = document.querySelectorAll('.project-card');
-
-  filterBtns.forEach(btn => {
-    btn.addEventListener('click', () => {
-      filterBtns.forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      const filter = btn.dataset.filter;
-      projectCards.forEach(card => {
-        const show = filter === 'all' || card.dataset.cat === filter;
-        card.style.display = show ? 'flex' : 'none';
-      });
-    });
-  });
-
   // Certificate modal
   const modal = document.getElementById('modal');
   const modalImg = document.getElementById('modalImg');
@@ -1867,7 +1869,7 @@
     });
   }, { threshold: 0.12, rootMargin: '0px 0px -50px 0px' });
 
-  document.querySelectorAll('section > .container > *').forEach(el => {
+  document.querySelectorAll('section > .container > :not(.projects-grid)').forEach(el => {
     el.classList.add('reveal');
     observer.observe(el);
   });
@@ -1902,57 +1904,75 @@
 </script>
 
 <script>
-const username = "khan68-max"; // tumhara GitHub username
+  const projectsGrid = document.getElementById('projectsGrid');
+  const featured = document.getElementById('featuredProject');
+  const featuredName = featured.querySelector('a').pathname.split('/').pop();
+  const projectStatus = document.getElementById('projectStatus');
+  const filterBtns = document.querySelectorAll('.filter-btn');
+  const customDescriptions = {
+    "NETFLIX-DATA-ANALYSIS": "Exploratory data analysis project focused on Netflix dataset insights and visualization.",
+    "STUDENT-PERFORMANCE-PREDICTOR-DEMO-REAL-MODE-": "Machine learning project for predicting student performance from academic and study-related factors.",
+    "E-Challan-System": "Software project for managing traffic challan records and digital challan workflow.",
+    "mnist_digit_recognition": "Deep learning classification project for handwritten digit recognition using MNIST.",
+    "email_spam_classification": "Text classification project for detecting spam emails using machine learning.",
+    "housing_price_prediction": "Regression project for predicting house prices from property features.",
+    "iris_classification": "Classic ML classification project using the Iris flower dataset."
+  };
 
-async function loadProjects() {
-  const container = document.getElementById("projectsGrid");
-
-  try {
-    const res = await fetch(`https://api.github.com/users/${username}/repos`);
-    const repos = await res.json();
-
-    // optional: sort latest first
-    repos.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
-
-    container.innerHTML = "";
-
-    repos.forEach(repo => {
-      // skip forked repos (optional)
-      if (repo.fork) return;
-
-      const card = `
-        <article class="project-card">
-          <div class="pj-header">
-            <div class="pj-icon">GH</div>
-            <a href="${repo.html_url}" target="_blank" class="pj-link">
-              ↗
-            </a>
-          </div>
-
-          <div class="pj-category">GitHub Project</div>
-
-          <h3 class="pj-title">${repo.name}</h3>
-
-          <p class="pj-desc">
-            ${repo.description ? repo.description : "No description provided."}
-          </p>
-
-          <div class="pj-tags">
-            <span class="sk-tag">${repo.language || "Code"}</span>
-          </div>
-        </article>
-      `;
-
-      container.innerHTML += card;
-    });
-
-  } catch (err) {
-    container.innerHTML = "<p>Failed to load projects</p>";
-    console.error(err);
+  function filterProjects() {
+    const selected = document.querySelector('.filter-btn.active').dataset.filter;
+    const cards = projectsGrid.querySelectorAll('.project-card');
+    const matches = (card, filter) => filter === 'all' || card.dataset.cat.split(' ').includes(filter);
+    for (const btn of filterBtns) {
+      btn.querySelector('.count').textContent = Array.from(cards).filter(card => matches(card, btn.dataset.filter)).length;
+    }
+    for (const card of cards) {
+      card.style.display = matches(card, selected) ? '' : 'none';
+    }
   }
-}
 
-loadProjects();
+  filterBtns.forEach(btn => btn.addEventListener('click', () => {
+    filterBtns.forEach(item => item.classList.toggle('active', item === btn));
+    filterProjects();
+  }));
+
+  function projectCard(repo) {
+    const card = featured.cloneNode(true);
+    card.removeAttribute('id');
+    const category = /^internee/i.test(repo.name) ? 'internee' :
+      /^codealpha/i.test(repo.name) ? 'codealpha' : 'independent';
+    const isAI = /classification|prediction|predictor|recognition|analysis|mnist|iris|spam|housing|student|brain-scan-ai/i.test(repo.name);
+    card.dataset.cat = isAI ? category + ' ai' : category;
+    const title = repo.name.replace(/[-_]+/g, ' ').trim();
+    const link = card.querySelector('a');
+    link.href = repo.html_url;
+    link.setAttribute('aria-label', 'View ' + title + ' on GitHub');
+    card.querySelector('.pj-icon').textContent = 'GH';
+    card.querySelector('.pj-category').textContent = {independent: 'Independent', internee: 'Internee.pk', codealpha: 'CodeAlpha'}[category];
+    card.querySelector('.pj-title').textContent = title;
+    card.querySelector('.pj-desc').textContent = repo.description || customDescriptions[repo.name] || 'GitHub project by Adil Javed.';
+    const tag = card.querySelector('.sk-tag');
+    tag.textContent = repo.language || 'Code';
+    card.querySelector('.pj-tags').replaceChildren(tag);
+    return card;
+  }
+
+  async function loadProjects() {
+    try {
+      const res = await fetch('https://api.github.com/users/khan68-max/repos?per_page=100&type=owner&sort=created&direction=desc');
+      if (!res.ok) throw new Error('GitHub returned ' + res.status);
+      const repos = await res.json();
+      const otherProjects = repos.filter(repo => !repo.fork && repo.name !== featuredName);
+      projectsGrid.append(...otherProjects.map(projectCard));
+      projectStatus.textContent = '';
+    } catch (err) {
+      projectStatus.textContent = 'Could not load the other projects from GitHub.';
+      console.error(err);
+    }
+    filterProjects();
+  }
+
+  loadProjects();
 </script>
 
 </body>
